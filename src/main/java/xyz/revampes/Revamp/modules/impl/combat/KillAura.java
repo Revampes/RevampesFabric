@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
+import xyz.revampes.Revamp.utility.Utils;
 import xyz.revampes.Revamp.events.impl.MouseButtonEvent;
 import xyz.revampes.Revamp.events.impl.PreUpdateEvent;
 import xyz.revampes.Revamp.modules.Module;
@@ -147,7 +148,7 @@ public class KillAura extends Module {
         mc.player.attack(currentTarget);
 
         mc.player.connection.send(new ServerboundAttackPacket(currentTarget.getId()));
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
 
         attackCooldown = Utils.getAPSToTicks(aps, 20);
     }

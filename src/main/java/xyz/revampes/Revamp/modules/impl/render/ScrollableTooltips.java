@@ -4,7 +4,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import xyz.revampes.Revamp.events.impl.MouseScrollEvent;
 import xyz.revampes.Revamp.events.impl.PreUpdateEvent;
 import xyz.revampes.Revamp.mixin.accessor.AbstractContainerScreenAccessor;
@@ -53,12 +53,8 @@ public class ScrollableTooltips extends Module {
         }
         if (!isHoveringItemTooltip()) return;
 
-        boolean ctrlDown = GLFW.glfwGetKey(
-                mc.getWindow().handle(),
-                GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(
-                mc.getWindow().handle(),
-                GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
+        boolean ctrlDown = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+                || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
 
         if (ctrlDown) {
             scale += (float) (event.value * ZOOM_SPEED);

@@ -2,7 +2,6 @@ package xyz.revampes.Revamp.modules;
 
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.InputConstants;
-import org.lwjgl.glfw.GLFW;
 import xyz.revampes.Revamp.Revampes;
 import xyz.revampes.Revamp.events.impl.SettingUpdateEvent;
 import xyz.revampes.Revamp.events.impl.MouseScrollEvent;
@@ -195,16 +194,14 @@ public class Module {
     public void onKeyBind() {
         if (this.keycode == 0) return;
         try {
-            long windowHandle = mc.getWindow().handle();
-            if (windowHandle == 0) return; // Skip if window is invalid
-
             boolean isPressed;
             if (this.keycode == 1069 || this.keycode == 1070) {
                 isPressed = isScrollDown(this.keycode);
             } else if (this.keycode >= 1000) {
-                isPressed = GLFW.glfwGetMouseButton(windowHandle, this.keycode - 1000) == GLFW.GLFW_PRESS;
+                // 26.3: GLFW is gone (SDL3), InputConstants fronts the mouse buttons too.
+                isPressed = InputConstants.isKeyDown(this.keycode - 1000);
             } else {
-                isPressed = GLFW.glfwGetKey(windowHandle, this.keycode) == GLFW.GLFW_PRESS;
+                isPressed = InputConstants.isKeyDown(this.keycode);
             }
             if (this.keycode == ModuleManager.freeLook.getKeycode() && ModuleManager.freeLook.mode.getValue() == 1) {
                 return;
@@ -260,7 +257,7 @@ public class Module {
             if (keycode == 1070) return "Scroll Down";
             return "Mouse " + (keycode - 1000);
         }
-        InputConstants.Key key = InputConstants.Type.KEYSYM.getOrCreate(keycode);
+        InputConstants.Key key = InputConstants.Type.KEYBOARD.getOrCreate(keycode);
         return key.getDisplayName().getString();
     }
 

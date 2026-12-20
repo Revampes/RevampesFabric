@@ -1,12 +1,12 @@
 package xyz.revampes.Revamp.mixin.accessor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.world.entity.HumanoidArm;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ItemInHandRenderer.class)
+@Mixin(FirstPersonHandsAndItemsRenderer.class)
 public interface ItemInHandRendererAccessor {
     /**
      * Equip offset of the arm ({@code translate(invert * 0.56F, -0.52F + equipProgress * -0.6F, -0.72F)}),

@@ -6,7 +6,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket;
@@ -131,7 +131,7 @@ public class Hideonleaf extends Module {
             if (mc.player.getItemInHand(InteractionHand.MAIN_HAND).getCustomName() != null && Utils.getFirstLiteral(mc.player.getItemInHand(InteractionHand.MAIN_HAND).getCustomName().toString()).contains("Fishing Net")) {
                 rightClick();
             } else {
-                mc.player.swing(InteractionHand.MAIN_HAND);
+                Utils.swing(InteractionHand.MAIN_HAND);
             }
         } else {
             if (Rotations.rotating) {

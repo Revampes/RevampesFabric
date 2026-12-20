@@ -309,7 +309,7 @@ public final class KuudraRenderUtil {
                 (float) (center.y - camPos.y),
                 (float) (center.z - camPos.z)
         );
-        stack.mulPose(cameraRotation());
+        stack.rotate(cameraRotation());
     }
 
     private static Quaternionf cameraRotation() {

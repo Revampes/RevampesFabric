@@ -549,7 +549,7 @@ public class ClickGui extends Screen {
     @Override
     public boolean keyPressed(KeyEvent input) {
         int keyCode = input.key();
-        int scanCode = input.scancode();
+        int scanCode = 0;
         int modifiers = input.modifiers();
         if (searchFocused) {
             if (keyCode == 256) {

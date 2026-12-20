@@ -1,6 +1,6 @@
 package xyz.revampes.Revamp.modules.impl.client;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import xyz.revampes.Revamp.modules.Module;
 
 public class UngrabMouse extends Module {
@@ -11,15 +11,18 @@ public class UngrabMouse extends Module {
 
     @Override
     public void onEnable() {
-        long window = mc.getWindow().handle();
-        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+        // 26.3 replaced GLFW's glfwSetInputMode(GLFW_CURSOR, GLFW_CURSOR_NORMAL) with
+        // MouseHandler#releaseMouse (SDL3 moved the cursor state into MouseHandler).
+        mc.mouseHandler.releaseMouse();
     }
 
     @Override
     public void onDisable() {
-        long window = mc.getWindow().handle();
-        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
-        GLFW.glfwSetCursorPos(window, mc.getWindow().getWidth() / 2.0, mc.getWindow().getHeight() / 2.0);
-        GLFW.glfwFocusWindow(window);
+        // Re-centre the cursor while re-grabbing, mirroring the old
+        // glfwSetCursorPos(centre) + glfwFocusWindow pair.
+        InputConstants.grabMouse(
+                mc.getWindow(),
+                mc.getWindow().getWidth() / 2.0,
+                mc.getWindow().getHeight() / 2.0);
     }
 }

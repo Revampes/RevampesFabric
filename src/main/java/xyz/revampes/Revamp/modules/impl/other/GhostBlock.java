@@ -91,7 +91,7 @@ public class GhostBlock extends Module {
             if (!state.isAir() && state.getBlock() != Blocks.CHEST && state.getBlock() != Blocks.LEVER
                     && state.getDestroySpeed(mc.level, targetPos) >= 0) {
 
-                mc.player.swing(InteractionHand.MAIN_HAND);
+                Utils.swing(InteractionHand.MAIN_HAND);
 
                 mc.level.syncBlockState(targetPos, Blocks.AIR.defaultBlockState(), null);
             }

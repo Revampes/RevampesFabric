@@ -124,7 +124,7 @@ public class FrozenTreasure extends Module {
         mc.gameMode.continueDestroyBlock(pos, BlockUtils.getDirection(pos));
         mc.player.connection.send(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
                 pos, BlockUtils.getDirection(pos)));
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
         mc.player.connection.send(
                 new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, pos, BlockUtils.getDirection(pos)));
 

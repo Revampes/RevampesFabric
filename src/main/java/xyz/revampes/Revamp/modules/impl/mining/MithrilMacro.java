@@ -244,7 +244,7 @@ public class MithrilMacro extends Module {
         }
 
         lastTarget = currentBlock;
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
     }
 
     private void sendAction(ServerboundPlayerActionPacket.Action action, BlockPos pos) {

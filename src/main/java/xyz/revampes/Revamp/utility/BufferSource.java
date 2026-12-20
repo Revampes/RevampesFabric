@@ -2,12 +2,17 @@ package xyz.revampes.Revamp.utility;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.rendertype.RenderType;
+
+import static xyz.revampes.Revamp.Revampes.mc;
 
 /**
  * Simple wrapper around {@link StagedVertexBuffer} to replace Minecraft's
@@ -45,8 +50,19 @@ public final class BufferSource
 
             stagedBuffer.upload();
 
-            for(int i = 0; i < draws.size(); i++)
-                draw(drawTypes.get(i), draws.get(i));
+            // 26.3: RenderType#drawFromBuffer now requires an explicit RenderPass.
+            var target = mc.gameRenderer.mainRenderTarget();
+            try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "BufferSource",
+                    target.getColorTextureView(),
+                    Optional.empty(),
+                    target.hasDepth() ? target.getDepthTextureView() : null,
+                    OptionalDouble.empty()))
+            {
+                RenderSystem.bindDefaultUniforms(pass);
+                for(int i = 0; i < draws.size(); i++)
+                    draw(drawTypes.get(i), draws.get(i), pass);
+            }
 
             stagedBuffer.endDraw();
 
@@ -58,11 +74,11 @@ public final class BufferSource
         }
     }
 
-    private void draw(RenderType type, StagedVertexBuffer.Draw draw)
+    private void draw(RenderType type, StagedVertexBuffer.Draw draw, RenderPass pass)
     {
         StagedVertexBuffer.ExecuteInfo info = stagedBuffer.getExecuteInfo(draw);
 
         if(info != null)
-            type.prepare().drawFromBuffer(info);
+            type.prepare().drawFromBuffer(info, pass);
     }
 }

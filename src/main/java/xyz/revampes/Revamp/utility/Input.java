@@ -1,8 +1,9 @@
 package xyz.revampes.Revamp.utility;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
-import org.lwjgl.glfw.GLFW;
 import xyz.revampes.Revamp.events.impl.GuiKeyEvents;
 import xyz.revampes.Revamp.mixin.accessor.KeyMappingAccessor;
 
@@ -45,7 +46,7 @@ public class Input {
     public static boolean isKeyPressed(int key) {
         if (!GuiKeyEvents.canUseKeys) return false;
 
-        if (key == GLFW.GLFW_KEY_UNKNOWN) return false;
+        if (key == InputConstants.UNKNOWN.getValue()) return false;
         return key < keys.length && keys[key];
     }
 
@@ -56,16 +57,19 @@ public class Input {
 
     public static int getModifier(int key) {
         return switch (key) {
-            case GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT -> GLFW.GLFW_MOD_SHIFT;
-            case GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL -> GLFW.GLFW_MOD_CONTROL;
-            case GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT -> GLFW.GLFW_MOD_ALT;
-            case GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER -> GLFW.GLFW_MOD_SUPER;
+            case InputConstants.KEY_LSHIFT, InputConstants.KEY_RSHIFT -> InputConstants.MOD_SHIFT;
+            case InputConstants.KEY_LCONTROL, InputConstants.KEY_RCONTROL -> InputConstants.MOD_CONTROL;
+            case InputConstants.KEY_LALT, InputConstants.KEY_RALT -> InputConstants.MOD_ALT;
+            case InputConstants.KEY_LGUI, InputConstants.KEY_RGUI -> InputConstants.MOD_SUPER;
             default -> 0;
         };
     }
 
+    /**
+     * 26.3 replaced GLFW with SDL3; {@link InputConstants#isKeyDown(int)} fronts both
+     * keyboard and mouse-button state now (the GLFW window handle is gone).
+     */
     public static boolean isKeyDown(int keyCode) {
-        long window = Minecraft.getInstance().getWindow().handle();
-        return GLFW.glfwGetKey(window, keyCode) == GLFW.GLFW_PRESS;
+        return InputConstants.isKeyDown(keyCode);
     }
 }

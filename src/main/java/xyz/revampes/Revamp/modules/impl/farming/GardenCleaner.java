@@ -1,6 +1,7 @@
 package xyz.revampes.Revamp.modules.impl.farming;
 
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,12 +86,14 @@ public class GardenCleaner extends Module {
 
                     if (state.isAir()) continue;
 
-                    if (handItem instanceof AxeItem) {
+                    // 26.3 replaced AxeItem/ShovelItem/HoeItem with data-driven tools; item
+                    // tags classify them now.
+                    if (handItem.builtInRegistryHolder().is(ItemTags.AXES)) {
                         if (WOOD_LOGS.contains(block) || (SPRUCE_TARGETS.contains(block) && spruce.isToggled())) {
                             targets.add(pos);
                         }
                     }
-                    else if (handItem instanceof ShovelItem) {
+                    else if (handItem.builtInRegistryHolder().is(ItemTags.SHOVELS)) {
                         if (DIGGABLES.contains(block) && pos.getY() > 70) {
                             targets.add(pos);
                         }
@@ -100,7 +103,7 @@ public class GardenCleaner extends Module {
                             targets.add(pos);
                         }
                     }
-                    else if (handItem instanceof HoeItem) {
+                    else if (handItem.builtInRegistryHolder().is(ItemTags.HOES)) {
                         if (OTHER_TARGETS.contains(block)) targets.add(pos);
                     }
                 }
@@ -177,7 +180,7 @@ public class GardenCleaner extends Module {
         }
 
         mc.gameMode.startDestroyBlock(pos, BlockUtils.getDirection(pos));
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
 
         currentTarget = pos;
     }
@@ -194,7 +197,7 @@ public class GardenCleaner extends Module {
 
         mc.player.connection.send(new ServerboundPlayerActionPacket(
                 ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, pos, BlockUtils.getDirection(pos)));
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
         mc.player.connection.send(new ServerboundPlayerActionPacket(
             ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, pos, BlockUtils.getDirection(pos)));
 

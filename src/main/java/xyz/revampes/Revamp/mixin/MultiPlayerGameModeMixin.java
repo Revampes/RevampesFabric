@@ -53,7 +53,7 @@ public abstract class MultiPlayerGameModeMixin {
         if (ModuleManager.stopPlacement.isPlaceable(stack.getItem())) {
             mc.getConnection().send(new ServerboundUseItemOnPacket(hand, hitResult, 0));
             if (ModuleManager.stopPlacement.swing.isToggled()) {
-                mc.player.swing(hand);
+                Utils.swing(hand);
             }
             cir.setReturnValue(InteractionResult.FAIL);
         }

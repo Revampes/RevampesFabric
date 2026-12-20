@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xyz.revampes.Revamp.Revampes;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Shadow;
 import xyz.revampes.Revamp.events.impl.GuiKeyEvents;
@@ -23,16 +23,16 @@ public abstract class KeyboardHandlerMixin {
     public void onKey(long handle, int action, net.minecraft.client.input.KeyEvent event, CallbackInfo ci) {
         int modifiers = event.modifiers();
         int key = event.key();
-        if (key != GLFW.GLFW_KEY_UNKNOWN) {
-            if (action == GLFW.GLFW_PRESS) {
+        if (key != InputConstants.UNKNOWN.getValue()) {
+            if (action == InputConstants.PRESS) {
                 modifiers |= Input.getModifier(key);
-            } else if (action == GLFW.GLFW_RELEASE) {
+            } else if (action == InputConstants.RELEASE) {
                 modifiers &= ~Input.getModifier(key);
             }
 
 
             if (GuiKeyEvents.canUseKeys) {
-                Input.setKeyState(key, action != GLFW.GLFW_RELEASE);
+                Input.setKeyState(key, action != InputConstants.RELEASE);
                 if (Revampes.EVENT_BUS.post(KeyEvent.get(key, modifiers, KeyAction.get(action))).isCancelled()) ci.cancel();
             }
         }

@@ -3,7 +3,6 @@ package xyz.revampes.Revamp.utility;
 import java.util.function.Function;
 
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
-import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
@@ -19,7 +18,6 @@ public enum RenderLayers
     public static final RenderType LINES = RenderType.create("revampes:lines",
             RenderSetup.builder(ShaderPipelines.DEPTH_TEST_LINES)
                     .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
-                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                     .createRenderSetup());
 
     /**
@@ -30,7 +28,6 @@ public enum RenderLayers
             RenderType.create("revampes:esp_lines",
                     RenderSetup.builder(ShaderPipelines.ESP_LINES)
                             .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
-                            .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                             .createRenderSetup());
 
     /**

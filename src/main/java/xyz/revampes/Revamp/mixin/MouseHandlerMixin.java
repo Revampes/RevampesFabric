@@ -17,7 +17,7 @@ import xyz.revampes.Revamp.modules.ModuleManager;
 import xyz.revampes.Revamp.utility.Input;
 import xyz.revampes.Revamp.utility.KeyAction;
 
-import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
+import static com.mojang.blaze3d.platform.InputConstants.RELEASE;
 
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {
@@ -31,7 +31,7 @@ public abstract class MouseHandlerMixin {
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void onMouseButton(long handle, MouseButtonInfo input, int action, CallbackInfo ci) {
         int button = input.button();
-        Input.setButtonState(button, action != GLFW_RELEASE);
+        Input.setButtonState(button, action != RELEASE);
 
         var window = this.minecraft.getWindow();
         double xm = this.getScaledXPos(window);

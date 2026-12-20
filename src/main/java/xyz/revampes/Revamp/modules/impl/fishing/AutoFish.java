@@ -303,7 +303,7 @@ public class AutoFish extends Module {
     public void onDisable() {
         if (!failed && mc.player != null && mc.player.fishing != null && rodHand != null) {
             mc.gameMode.useItem(mc.player, rodHand);
-            mc.player.swing(rodHand);
+            Utils.swing(rodHand);
         }
         releaseMovement();
         failed = false;
@@ -337,7 +337,7 @@ public class AutoFish extends Module {
     private boolean rightClick() {
         if (mc.gameMode == null || rodHand == null) return false;
         mc.gameMode.useItem(mc.player, rodHand);
-        mc.player.swing(rodHand);
+        Utils.swing(rodHand);
         return true;
     }
 
@@ -448,7 +448,7 @@ public class AutoFish extends Module {
         if (attackCooldown == 0 && canAttackCurrentTarget(aim)) {
             mc.player.attack(currentTarget);
             mc.player.connection.send(new ServerboundAttackPacket(currentTarget.getId()));
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            Utils.swing(InteractionHand.MAIN_HAND);
             attackCooldown = 5;
         }
     }
@@ -691,7 +691,7 @@ public class AutoFish extends Module {
     private void useWeaponAbility() {
         if (mc.gameMode == null) return;
         mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
     }
 
     private void releaseMovement() {

@@ -1,13 +1,16 @@
 package xyz.revampes.Revamp.utility;
 
+import java.util.List;
 import java.util.Optional;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.pipeline.RenderPipeline.Snippet;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline.Snippet;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 
 import net.minecraft.client.renderer.RenderPipelines;
@@ -20,7 +23,7 @@ public enum ShaderPipelines {
      * Similar to the RENDERTYPE_LINES Snippet, but without fog.
      */
     public static final Snippet FOGLESS_LINES_SNIPPET = RenderPipeline
-            .builder(RenderPipelines.LINES_SNIPPET)
+            .builder(RenderPipelinesAccess.LINES_SNIPPET)
             .withVertexShader(Identifier.parse("revampes:fogless_lines"))
             .withFragmentShader(Identifier.parse("revampes:fogless_lines"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
@@ -33,7 +36,7 @@ public enum ShaderPipelines {
      * Similar to the LINES ShaderPipeline, but with no fog.
      */
     public static final RenderPipeline DEPTH_TEST_LINES =
-            RenderPipelines.register(RenderPipeline.builder(FOGLESS_LINES_SNIPPET)
+            RenderPipelinesAccess.register(RenderPipeline.builder(FOGLESS_LINES_SNIPPET)
                     .withLocation(
                             Identifier.parse("revampes:pipeline/depth_test_lines"))
                     .withDepthStencilState(DepthStencilState.DEFAULT).build());
@@ -42,15 +45,15 @@ public enum ShaderPipelines {
      * Similar to the LINES ShaderPipeline, but with no depth test or fog.
      */
     public static final RenderPipeline ESP_LINES =
-            RenderPipelines.register(RenderPipeline.builder(FOGLESS_LINES_SNIPPET)
+            RenderPipelinesAccess.register(RenderPipeline.builder(FOGLESS_LINES_SNIPPET)
                     .withLocation(Identifier.parse("revampes:pipeline/esp_lines"))
                     .withDepthStencilState(Optional.empty()).build());
 
     /**
      * Similar to the DEBUG_QUADS ShaderPipeline, but with culling enabled.
      */
-    public static final RenderPipeline QUADS = RenderPipelines
-            .register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+    public static final RenderPipeline QUADS = RenderPipelinesAccess
+            .register(RenderPipeline.builder(RenderPipelinesAccess.DEBUG_FILLED_SNIPPET)
                     .withLocation(Identifier.parse("revampes:pipeline/quads"))
                     .withDepthStencilState(DepthStencilState.DEFAULT).build());
 
@@ -58,16 +61,16 @@ public enum ShaderPipelines {
      * Similar to the DEBUG_QUADS ShaderPipeline, but with culling enabled
      * and no depth test.
      */
-    public static final RenderPipeline ESP_QUADS = RenderPipelines
-            .register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+    public static final RenderPipeline ESP_QUADS = RenderPipelinesAccess
+            .register(RenderPipeline.builder(RenderPipelinesAccess.DEBUG_FILLED_SNIPPET)
                     .withLocation(Identifier.parse("revampes:pipeline/esp_quads"))
                     .withDepthStencilState(Optional.empty()).build());
 
     /**
      * Similar to the DEBUG_QUADS ShaderPipeline, but with no depth test.
      */
-    public static final RenderPipeline ESP_QUADS_NO_CULLING = RenderPipelines
-            .register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+    public static final RenderPipeline ESP_QUADS_NO_CULLING = RenderPipelinesAccess
+            .register(RenderPipeline.builder(RenderPipelinesAccess.DEBUG_FILLED_SNIPPET)
                     .withLocation(Identifier.parse("revampes:pipeline/esp_quads"))
                     .withDepthStencilState(Optional.empty()).withCull(false).build());
 
@@ -76,7 +79,7 @@ public enum ShaderPipelines {
      * {@code circleFilled*} pipelines (POSITION_COLOR, culling off).
      */
     public static final Snippet WORLD_TRIANGLES_SNIPPET = RenderPipeline
-            .builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+            .builder(RenderPipelinesAccess.DEBUG_FILLED_SNIPPET)
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withVertexShader("core/position_color")
@@ -85,34 +88,35 @@ public enum ShaderPipelines {
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .buildSnippet();
 
-    public static final RenderPipeline WORLD_TRIANGLES = RenderPipelines.register(
+    public static final RenderPipeline WORLD_TRIANGLES = RenderPipelinesAccess.register(
             RenderPipeline.builder(WORLD_TRIANGLES_SNIPPET)
                     .withLocation(Identifier.parse("revampes:pipeline/world_triangles"))
                     .withDepthStencilState(DepthStencilState.DEFAULT)
                     .build());
 
-    public static final RenderPipeline ESP_WORLD_TRIANGLES = RenderPipelines.register(
+    public static final RenderPipeline ESP_WORLD_TRIANGLES = RenderPipelinesAccess.register(
             RenderPipeline.builder(WORLD_TRIANGLES_SNIPPET)
                     .withLocation(Identifier.parse("revampes:pipeline/esp_world_triangles"))
                     .withDepthStencilState(Optional.empty())
                     .build());
 
-    public static final RenderPipeline ENTITY_TRANSLUCENT_NO_DEPTH = RenderPipelines
+    public static final RenderPipeline ENTITY_TRANSLUCENT_NO_DEPTH = RenderPipelinesAccess
             .register(copyWithoutDepth(RenderPipelines.ENTITY_TRANSLUCENT,
                     Identifier.parse("revampes:pipeline/entity_translucent_no_depth")));
 
     private static RenderPipeline copyWithoutDepth(RenderPipeline source, Identifier location) {
+        // 26.3: shaders are stored per ShaderType, replacing getVertexShader()/getFragmentShader().
         RenderPipeline.Builder builder = RenderPipeline.builder()
                 .withLocation(location)
-                .withVertexShader(source.getVertexShader())
-                .withFragmentShader(source.getFragmentShader())
+                .withVertexShader(source.getShaders().get(ShaderType.VERTEX))
+                .withFragmentShader(source.getShaders().get(ShaderType.FRAGMENT))
                 .withCull(source.isCull())
                 .withPrimitiveTopology(source.getPrimitiveTopology())
                 .withDepthStencilState(Optional.empty());
 
-        ColorTargetState[] colorTargetStates = source.getColorTargetStates();
-        for (int i = 0; i < colorTargetStates.length; i++) {
-            ColorTargetState state = colorTargetStates[i];
+        List<ColorTargetState> colorTargetStates = source.getColorTargetStates();
+        for (int i = 0; i < colorTargetStates.size(); i++) {
+            ColorTargetState state = colorTargetStates.get(i);
             if (state == null) {
                 builder.withUnusedColorTargetState(i);
             } else {
@@ -120,8 +124,9 @@ public enum ShaderPipelines {
             }
         }
 
-        for (int i = 0; i < source.getVertexFormatBindings().length; i++) {
-            builder.withVertexBinding(i, source.getVertexFormatBinding(i));
+        List<VertexFormat> vertexBindings = source.getVertexFormatBindings();
+        for (int i = 0; i < vertexBindings.size(); i++) {
+            builder.withVertexBinding(i, vertexBindings.get(i));
         }
         source.getBindGroupLayouts().forEach(builder::withBindGroupLayout);
 

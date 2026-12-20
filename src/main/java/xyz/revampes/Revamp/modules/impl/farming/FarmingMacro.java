@@ -8,9 +8,9 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import xyz.revampes.Revamp.events.impl.PreUpdateEvent;
 import xyz.revampes.Revamp.events.impl.Render3DEvent;
@@ -818,10 +818,13 @@ public class FarmingMacro extends Module {
         Inventory inv = mc.player.getInventory();
         boolean axe = axeMode != null && axeMode.isToggled();
         for (int i = 0; i < 9; i++) {
+            // 26.3 replaced AxeItem/HoeItem with data-driven tool definitions; the item
+            // tags are the stable way to classify tools now.
+            ItemStack stack = inv.getItem(i);
             if (axe) {
-                if (inv.getItem(i).getItem() instanceof AxeItem) return i;
+                if (stack.is(ItemTags.AXES)) return i;
             } else {
-                if (inv.getItem(i).getItem() instanceof HoeItem) return i;
+                if (stack.is(ItemTags.HOES)) return i;
             }
         }
         return -1;

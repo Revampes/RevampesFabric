@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import xyz.revampes.Revamp.utility.Utils;
 import xyz.revampes.Revamp.events.impl.*;
 import xyz.revampes.Revamp.modules.Module;
 import xyz.revampes.Revamp.settings.impl.ButtonSetting;
@@ -232,7 +233,7 @@ public class CarnivalHelper extends Module {
 
                 if (reeling) {
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-                    mc.player.swing(InteractionHand.MAIN_HAND);
+                    Utils.swing(InteractionHand.MAIN_HAND);
 
                     if (castTarget != null) {
                         Component customName = castTarget.getCustomName();
@@ -266,7 +267,7 @@ public class CarnivalHelper extends Module {
 
                     if (!hasFullBar) {
                         mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-                        mc.player.swing(InteractionHand.MAIN_HAND);
+                        Utils.swing(InteractionHand.MAIN_HAND);
                         isCast = false;
                         reeling = false;
                         if (castTarget != null) {
@@ -427,7 +428,7 @@ public class CarnivalHelper extends Module {
                     }
                 } else if (currentPlay == 2 && !isCast) {
                     mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-                    mc.player.swing(InteractionHand.MAIN_HAND);
+                    Utils.swing(InteractionHand.MAIN_HAND);
                     isCast = true;
                     castTime = currentTick;
                     castTarget = (ArmorStand) currentTarget;

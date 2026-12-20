@@ -48,7 +48,6 @@ public class Eagle extends Module {
     }
 
     private boolean isPressingShift() {
-        Window windowHandle = mc.getWindow();
-        return InputConstants.isKeyDown(windowHandle, mc.options.keyShift.getDefaultKey().getValue());
+        return InputConstants.isKeyDown(mc.options.keyShift.getDefaultKey().getValue());
     }
 }

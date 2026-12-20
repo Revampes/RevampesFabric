@@ -1,6 +1,5 @@
 package xyz.revampes.Revamp.mixin;
 
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -28,13 +27,11 @@ public abstract class KeyMappingMixin implements IKeyMapping
     @Deprecated
     public boolean revampes$isActuallyDown()
     {
-        Window window = mc.getWindow();
         int code = key.getValue();
 
-        if(key.getType() == InputConstants.Type.MOUSE)
-            return GLFW.glfwGetMouseButton(window.handle(), code) == 1;
-
-        return InputConstants.isKeyDown(window, code);
+        // 26.3 dropped GLFW in favour of SDL3; InputConstants now fronts both the
+        // keyboard and the mouse button state.
+        return InputConstants.isKeyDown(code);
     }
 
     @Override
@@ -52,18 +49,13 @@ public abstract class KeyMappingMixin implements IKeyMapping
     {
         Minecraft mc = Revampes.mc;
         Window window = mc.getWindow();
-        int action = pressed ? 1 : 0;
+        int action = pressed ? InputConstants.PRESS : InputConstants.RELEASE;
 
         switch(key.getType())
         {
-            case KEYSYM:
+            case KEYBOARD:
                 mc.keyboardHandler.keyPress(window.handle(), action,
                         new KeyEvent(key.getValue(), 0, 0));
-                break;
-
-            case SCANCODE:
-                mc.keyboardHandler.keyPress(window.handle(), action,
-                        new KeyEvent(GLFW.GLFW_KEY_UNKNOWN, key.getValue(), 0));
                 break;
 
             case MOUSE:

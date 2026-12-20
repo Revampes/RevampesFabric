@@ -319,7 +319,7 @@ public class CommissionMacro extends Module {
                     ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, miningTarget, BlockUtils.getDirection(miningTarget)));
             miningStartSent = true;
         }
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
     }
 
     private void tickKilling() {
@@ -357,7 +357,7 @@ public class CommissionMacro extends Module {
 
         mc.player.attack(mobTarget);
         mc.player.connection.send(new ServerboundAttackPacket(mobTarget.getId()));
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
         lastAttack = System.currentTimeMillis();
     }
 

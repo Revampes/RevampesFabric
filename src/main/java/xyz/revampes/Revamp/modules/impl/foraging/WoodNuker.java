@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
+import xyz.revampes.Revamp.utility.Utils;
 import xyz.revampes.Revamp.events.impl.PreUpdateEvent;
 import xyz.revampes.Revamp.events.impl.Render3DEvent;
 import xyz.revampes.Revamp.events.impl.SettingUpdateEvent;
@@ -184,7 +185,7 @@ public class WoodNuker extends Module {
         }
 
         lastTarget = currentBlock;
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
     }
 
     private void sendAction(ServerboundPlayerActionPacket.Action action, BlockPos pos) {

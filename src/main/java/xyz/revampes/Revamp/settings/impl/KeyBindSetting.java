@@ -40,7 +40,7 @@ public class KeyBindSetting extends ButtonSetting {
         }
 
         try {
-            InputConstants.Key key = InputConstants.Type.KEYSYM.getOrCreate(keycode);
+            InputConstants.Key key = InputConstants.Type.KEYBOARD.getOrCreate(keycode);
             return key.getDisplayName().getString();
         } catch (Exception e) {
             return "Error";

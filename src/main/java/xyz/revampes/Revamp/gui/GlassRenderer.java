@@ -1,22 +1,23 @@
 package xyz.revampes.Revamp.gui;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
-import com.mojang.blaze3d.pipeline.BindGroupLayout;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.CompareOp;
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.CommandEncoder;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.UniformType;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -26,6 +27,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import xyz.revampes.Revamp.utility.RenderPipelinesAccess;
 
 public final class GlassRenderer {
     private static final int BLUR_RADIUS = 18;
@@ -78,8 +80,6 @@ public final class GlassRenderer {
         if (glassPipeline == null) {
             glassPipeline = pipeline("liquid_glass", GLASS_FRAGMENT, "PanelInfo", "Sampler0", "Sampler1");
             blurPipeline = pipeline("liquid_glass_blur", BLUR_FRAGMENT, "BlurConfig", "DiffuseSampler");
-            RenderSystem.getDevice().precompilePipeline(glassPipeline, null);
-            RenderSystem.getDevice().precompilePipeline(blurPipeline, null);
         }
         if (quadBuffer == null) {
             ByteBuffer data = ByteBuffer.allocateDirect(48).order(ByteOrder.nativeOrder());
@@ -100,15 +100,19 @@ public final class GlassRenderer {
         }
     }
 
+    private static CompiledRenderPipeline compiled(RenderPipeline pipeline) {
+        return RenderSystem.getCompiledPipeline(pipeline);
+    }
+
     private static RenderPipeline pipeline(String name, Identifier fragment, String uniform, String... samplers) {
         BindGroupLayout.Builder layout = BindGroupLayout.builder()
                 .withUniform("SamplerInfo", UniformType.UNIFORM_BUFFER)
                 .withUniform(uniform, UniformType.UNIFORM_BUFFER);
         for (String sampler : samplers) {
-            layout.withSampler(sampler);
+            layout.withUniform(sampler, UniformType.COMBINED_IMAGE_SAMPLER);
         }
 
-        return RenderPipelines.register(RenderPipeline.builder()
+        return RenderPipelinesAccess.register(RenderPipeline.builder()
                 .withLocation(Identifier.parse("revampes:pipeline/" + name))
                 .withVertexShader(GLASS_VERTEX)
                 .withFragmentShader(fragment)
@@ -183,14 +187,14 @@ public final class GlassRenderer {
     private static void composite(RenderTarget mainTarget) {
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 () -> "revampes liquid glass", mainTarget.getColorTextureView(), Optional.empty(),
-                mainTarget.useDepth ? mainTarget.getDepthTextureView() : null, OptionalDouble.empty())) {
-            pass.setPipeline(glassPipeline);
+                mainTarget.hasDepth() ? mainTarget.getDepthTextureView() : null, OptionalDouble.empty())) {
+            pass.setPipeline(compiled(glassPipeline));
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("SamplerInfo", samplerInfo);
             pass.setUniform("PanelInfo", panelInfo);
             var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-            pass.bindTexture("Sampler0", mainTarget.getColorTextureView(), sampler);
-            pass.bindTexture("Sampler1", blurredView, sampler);
+            pass.setUniform("Sampler0", mainTarget.getColorTextureView(), sampler);
+            pass.setUniform("Sampler1", blurredView, sampler);
             drawQuad(pass);
         }
     }
@@ -198,11 +202,11 @@ public final class GlassRenderer {
     private static void draw(CommandEncoder encoder, GpuTextureView output,
                              RenderPipeline pipeline, GpuBuffer config, String samplerName, GpuTextureView input) {
         try (RenderPass pass = encoder.createRenderPass(() -> "revampes liquid glass blur", output, Optional.empty())) {
-            pass.setPipeline(pipeline);
+            pass.setPipeline(compiled(pipeline));
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("SamplerInfo", samplerInfo);
             pass.setUniform("BlurConfig", config);
-            pass.bindTexture(samplerName, input, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            pass.setUniform(samplerName, input, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             drawQuad(pass);
         }
     }

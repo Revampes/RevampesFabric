@@ -28,7 +28,8 @@ public abstract class GuiGraphicsExtractorMixin {
 
     @Inject(method = "tooltip", at = @At("HEAD"))
     private void onTooltipStart(Font font, List<ClientTooltipComponent> lines,
-                                int xo, int yo, ClientTooltipPositioner positioner, @Nullable Identifier style, CallbackInfo ci) {
+                                int xo, int yo, ClientTooltipPositioner positioner, @Nullable Identifier style,
+                                boolean bl, CallbackInfo ci) {
         ScrollableTooltips st = ModuleManager.scrollableTooltips;
         if (!st.isEnabled()) return;
 
@@ -42,7 +43,8 @@ public abstract class GuiGraphicsExtractorMixin {
 
     @Inject(method = "tooltip", at = @At("TAIL"))
     private void onTooltipEnd(Font font, List<ClientTooltipComponent> lines, int xo, int yo,
-                              ClientTooltipPositioner positioner, @Nullable Identifier style, CallbackInfo ci) {
+                              ClientTooltipPositioner positioner, @Nullable Identifier style,
+                              boolean bl, CallbackInfo ci) {
         if (!ModuleManager.scrollableTooltips.isEnabled()) return;
 
         pose.popMatrix();

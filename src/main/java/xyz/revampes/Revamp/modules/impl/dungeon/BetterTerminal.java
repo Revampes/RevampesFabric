@@ -7,7 +7,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import org.joml.Matrix3x2fStack;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import xyz.revampes.Revamp.events.impl.ContainerMouseClickEvent;
 import xyz.revampes.Revamp.events.impl.ContainerScreenRenderEvent;
 import xyz.revampes.Revamp.events.impl.PreUpdateEvent;
@@ -782,9 +782,7 @@ public class BetterTerminal extends Module {
     }
 
     private static boolean isMouseDown(int button) {
-        long handle = mc.getWindow().handle();
-        if (handle == 0) return false;
-        return GLFW.glfwGetMouseButton(handle, button) == GLFW.GLFW_PRESS;
+        return InputConstants.isKeyDown(button);
     }
 
     /**

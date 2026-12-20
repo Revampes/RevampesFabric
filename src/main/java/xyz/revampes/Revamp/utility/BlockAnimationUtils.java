@@ -55,9 +55,9 @@ public final class BlockAnimationUtils {
     public static void applyFirstPersonBlockTransform(PoseStack poseStack, HumanoidArm arm) {
         int invert = arm == HumanoidArm.RIGHT ? 1 : -1;
         poseStack.translate(invert * BLOCK_TRANSLATE_X, BLOCK_TRANSLATE_Y, BLOCK_TRANSLATE_Z);
-        poseStack.mulPose(Axis.XP.rotationDegrees(BLOCK_ROTATE_X));
-        poseStack.mulPose(Axis.YP.rotationDegrees(invert * BLOCK_ROTATE_Y));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(invert * BLOCK_ROTATE_Z));
+        poseStack.rotate(Axis.XP.rotationDegrees(BLOCK_ROTATE_X));
+        poseStack.rotate(Axis.YP.rotationDegrees(invert * BLOCK_ROTATE_Y));
+        poseStack.rotate(Axis.ZP.rotationDegrees(invert * BLOCK_ROTATE_Z));
     }
 
     /** 1.8.9 started the block pose on right click ({@code setItemInUse}). */

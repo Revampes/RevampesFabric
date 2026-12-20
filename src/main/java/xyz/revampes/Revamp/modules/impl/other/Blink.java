@@ -93,7 +93,7 @@ public class Blink extends Module {
         if (p instanceof ServerboundMovePlayerPacket ||
                 p instanceof ServerboundPlayerActionPacket ||
                 p instanceof ServerboundInteractPacket ||
-                p instanceof ServerboundSwingPacket ||
+                p instanceof ServerboundPunchPacket ||
                 p instanceof ServerboundUseItemOnPacket ||
                 p instanceof ServerboundUseItemPacket) {
 

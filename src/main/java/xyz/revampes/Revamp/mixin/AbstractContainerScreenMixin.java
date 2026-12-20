@@ -131,7 +131,9 @@ public abstract class AbstractContainerScreenMixin {
         }
     }
 
-    @Inject(method = "slotClicked", at = @At("HEAD"))
+    // 26.3 added a private slotClicked(Slot, int, MouseButtonEvent, ContainerInput) overload;
+    // the full descriptor is required so this targets the protected (Slot, int, int, ContainerInput) one.
+    @Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"))
     private void revampes$onSlotClicked(Slot slot, int slotId, int button, ContainerInput containerInput, CallbackInfo ci) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
         if (slot != null) {
@@ -143,7 +145,7 @@ public abstract class AbstractContainerScreenMixin {
     private void revampes$onKeyPressed(KeyEvent input, CallbackInfoReturnable<Boolean> cir) {
         AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) (Object) this;
         ScreenKeyPressEvent event = Revampes.EVENT_BUS.post(
-                new ScreenKeyPressEvent(screen, input.key(), input.scancode(), input.modifiers())
+                new ScreenKeyPressEvent(screen, input.key(), 0, input.modifiers())
         );
 
         if (event.isCancelled()) {

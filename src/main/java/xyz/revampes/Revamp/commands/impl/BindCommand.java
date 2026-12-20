@@ -66,7 +66,7 @@ public class BindCommand extends Command {
         if (keycode == 1070) return "Scroll Down";
         if (keycode >= 1000) return "Mouse " + (keycode - 1000);
 
-        InputConstants.Key key = InputConstants.Type.KEYSYM.getOrCreate(keycode);
+        InputConstants.Key key = InputConstants.Type.KEYBOARD.getOrCreate(keycode);
         return key.getDisplayName().getString();
     }
 }

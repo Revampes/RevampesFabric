@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Ported from IQAddons (net.iqaddons.mod.IQKeyBindings) — only the Croesus page
@@ -28,15 +27,15 @@ public final class CroesusKeyMappings {
 
         advancePageKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.revampes.advance-croesus-page",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_RIGHT,
                 FROSTY_CATEGORY
         ));
 
         goBackPageKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.revampes.go-back-croesus-page",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_LEFT,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_LEFT,
                 FROSTY_CATEGORY
         ));
     }

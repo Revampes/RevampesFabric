@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.player.PlayerSkin;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import xyz.revampes.Revamp.modules.impl.dungeon.LeapMenu;
 import xyz.revampes.Revamp.utility.dungeon.map.DungeonClass;
 import xyz.revampes.Revamp.utility.dungeon.terminal.ExponentialSmooth;
@@ -307,9 +307,7 @@ public final class LeapMenuRenderer {
     }
 
     private static boolean isMouseDown(int button) {
-        long handle = mc.getWindow().handle();
-        if (handle == 0) return false;
-        return GLFW.glfwGetMouseButton(handle, button) == GLFW.GLFW_PRESS;
+        return InputConstants.isKeyDown(button);
     }
 
     /**

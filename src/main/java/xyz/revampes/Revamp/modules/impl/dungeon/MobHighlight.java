@@ -19,7 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -189,7 +189,7 @@ public class MobHighlight extends Module {
     private AABB getAABB(Entity entity) {
         AABB box = entity.getBoundingBox();
 
-        if (entity instanceof EnderMan && entity.isInvisible() && dontShowInvisibleMobs.isToggled()) {
+        if (entity instanceof Enderman && entity.isInvisible() && dontShowInvisibleMobs.isToggled()) {
             box = box.inflate(0, -1.8, 0).move(0, -1.2, 0);
         }
 

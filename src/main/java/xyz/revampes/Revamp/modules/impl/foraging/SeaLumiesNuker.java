@@ -57,7 +57,7 @@ public class SeaLumiesNuker extends Module {
         }
 
         mc.gameMode.startDestroyBlock(pos, BlockUtils.getDirection(pos));
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        Utils.swing(InteractionHand.MAIN_HAND);
 
         lastBreakTime = System.currentTimeMillis();
     }

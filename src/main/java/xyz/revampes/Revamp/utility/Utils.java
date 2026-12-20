@@ -7,10 +7,12 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
@@ -60,6 +62,17 @@ public class Utils {
 
     public static boolean nullCheck() {
         return mc.player != null && mc.level != null;
+    }
+
+    /**
+     * 26.3 replaced {@code LivingEntity#swing(InteractionHand)} with
+     * {@code swing(InteractionHand, SwingAnimation, boolean)}, where the boolean is
+     * {@code sendToSelf} (only meaningful for server-side entities). This mirrors how the
+     * vanilla client swings locally, e.g. {@code MultiPlayerGameMode#useItemOn}.
+     */
+    public static void swing(InteractionHand hand) {
+        if (mc.player == null) return;
+        mc.player.swing(hand, SwingAnimation.DEFAULT, false);
     }
 
     public static List<String> getScoreboardSidebarLines() {

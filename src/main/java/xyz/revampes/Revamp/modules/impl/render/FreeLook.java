@@ -5,7 +5,6 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.CameraType;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
 import xyz.revampes.Revamp.events.impl.KeyEvent;
 import xyz.revampes.Revamp.events.impl.PreUpdateEvent;
 import xyz.revampes.Revamp.modules.Module;

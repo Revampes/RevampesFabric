@@ -1,18 +1,18 @@
 package xyz.revampes.Revamp.utility;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.IndexType;
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.CommandEncoder;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.IndexType;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuSampler;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Camera;
 import net.minecraft.client.gui.Font;
@@ -101,7 +101,7 @@ public class RenderUtils {
         RenderSystem.AutoStorageIndexBuffer seqBuf =
                 RenderSystem.getSequentialBuffer(PrimitiveTopology.TRIANGLES);
         GpuBuffer idxBuffer = seqBuf.getBuffer(indexCount);
-        com.mojang.blaze3d.IndexType idxType = seqBuf.type();
+        com.mojang.renderpearl.api.pipeline.IndexType idxType = seqBuf.type();
 
         var target = mc.gameRenderer.mainRenderTarget();
 
@@ -113,10 +113,10 @@ public class RenderUtils {
                 OptionalDouble.empty()
         )) {
             RenderSystem.bindDefaultUniforms(pass);
-            pass.setPipeline(pipeline);
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
             pass.setVertexBuffer(0, gpuBuf.slice());
             pass.setIndexBuffer(idxBuffer, idxType);
-            pass.bindTexture("Sampler0",
+            pass.setUniform("Sampler0",
                     texView != null ? texView : whiteTextureView,
                     sampler != null ? sampler : whiteSampler);
             pass.disableScissor();
@@ -128,7 +128,7 @@ public class RenderUtils {
     }
 
     private static RenderPipeline getGuiPipeline() {
-        return RenderPipelines.GUI;
+        return RenderPipelines.GUI_TEXTURED;
     }
 
     private static RenderPipeline getWorldPipeline() {
@@ -607,7 +607,7 @@ public class RenderUtils {
 
         Quaternionf billboardQuat = new Quaternionf().lookAlong(toCamByYaw, new Vector3f(0, 1, 0));
 
-        matrix.mulPose(billboardQuat);
+        matrix.rotate(billboardQuat);
 
         float scale = scaleWithDistance ? 0.025f : (float)(DISTANCE_SCALE_FACTOR * cam.distanceTo(new Vec3(x, y, z)));
         matrix.scale(scale, -scale, scale);
@@ -660,7 +660,7 @@ public class RenderUtils {
 
         Quaternionf billboardQuat = new Quaternionf().lookAlong(toCamByYaw, new Vector3f(0, 1, 0));
 
-        matrix.mulPose(billboardQuat);
+        matrix.rotate(billboardQuat);
         matrix.scale(scale, -scale, scale);
 
         int packedColor = color.getRGB() | (color.getAlpha() << 24);
