@@ -1,9 +1,9 @@
 package xyz.revampes.Revamp.gui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -95,15 +95,20 @@ public class ClickGui extends Screen {
         float moduleY = y + 94;
         totalModuleHeight = 0;
 
-        List<Module> modules = selectedCategory == null ? ModuleManager.modules : ModuleManager.getModulesByCategory(selectedCategory);
+        // A search is global: it must find a module regardless of which category the rail happens
+        // to have selected. Restricting it to the selected category made typing a module name from
+        // another category return an empty grid, which reads as "search does nothing".
+        String query = searchText.trim().toLowerCase();
+        List<Module> modules = (!query.isEmpty() || selectedCategory == null)
+                ? ModuleManager.modules
+                : ModuleManager.getModulesByCategory(selectedCategory);
         float contentX = x + 130;
         float contentWidth = width - 145;
         float gap = 10;
         float cardWidth = Math.max(150, (contentWidth - gap) / 2f);
         float[] columnY = {moduleY, moduleY};
         for (Module module : modules) {
-            if (!searchText.isBlank() && !module.getName().toLowerCase().contains(searchText.toLowerCase())
-                    && !module.getDesc().toLowerCase().contains(searchText.toLowerCase())) continue;
+            if (!query.isEmpty() && !matchesQuery(module, query)) continue;
             int column = columnY[0] <= columnY[1] ? 0 : 1;
             float moduleX = contentX + column * (cardWidth + gap);
             moduleY = columnY[column];
@@ -116,6 +121,21 @@ public class ClickGui extends Screen {
 
         float maxScroll = Math.max(0, totalModuleHeight - (height - 106));
         scrollOffset = Mth.clamp(scrollOffset, 0, maxScroll);
+    }
+
+    /**
+     * Whether a module matches the search query.
+     *
+     * <p>Matches the (possibly translated) visible name, the internal name and the description,
+     * so both languages find the same cards. The query is assumed to be trimmed and lowercased.
+     */
+    private static boolean matchesQuery(Module module, String query) {
+        String name = module.getName();
+        if (name != null && name.toLowerCase().contains(query)) return true;
+        String translated = module.getTransName();
+        if (translated != null && !translated.equals(name) && translated.toLowerCase().contains(query)) return true;
+        String desc = module.getDesc();
+        return desc != null && desc.toLowerCase().contains(query);
     }
 
     /** Recomputes the scrollable content height without rebuilding the component list. */
@@ -546,25 +566,45 @@ public class ClickGui extends Screen {
         return super.mouseDragged(click, offsetX, offsetY);
     }
 
+    /**
+     * Text entry for the search box and the input sub-settings.
+     *
+     * <p>26.3 dispatches {@code charTyped} to the screen's <em>focused widget</em> only:
+     * {@code KeyboardHandler#charTyped} calls {@code Screen#charTyped}, which this screen inherits
+     * from {@code ContainerEventHandler} and which forwards straight to {@code getFocused()}.
+     * The menu adds no widgets and so has no focused child, meaning a {@code charTyped} override
+     * on this class was never called and typing into the search box did nothing.
+     *
+     * <p>{@code keyPressed} is the member {@code Screen} really overrides and the one the keyboard
+     * handler invokes on the screen directly, so the typable characters are routed from here.
+     */
     @Override
     public boolean keyPressed(KeyEvent input) {
         int keyCode = input.key();
         int scanCode = 0;
         int modifiers = input.modifiers();
         if (searchFocused) {
-            if (keyCode == 256) {
+            if (keyCode == InputConstants.KEY_ESCAPE) {
                 searchFocused = false;
                 return true;
             }
-            if (keyCode == 259 && !searchText.isEmpty()) {
+            if (keyCode == InputConstants.KEY_BACKSPACE && !searchText.isEmpty()) {
                 searchText = searchText.substring(0, searchText.length() - 1);
                 scrollOffset = 0;
                 updateModuleComponents();
                 return true;
             }
-            if (keyCode == 257 || keyCode == 335) {
+            if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
                 searchFocused = false;
                 return true;
+            }
+            // Printable ASCII arrives here as a GLFW key code 1:1 with the character (A-Z, 0-9 and
+            // the punctuation keys), which is everything a module search realistically needs.
+            char typed = typedChar(keyCode, modifiers);
+            if (typed != 0) {
+                searchText += typed;
+                scrollOffset = 0;
+                updateModuleComponents();
             }
             return true;
         }
@@ -577,10 +617,17 @@ public class ClickGui extends Screen {
 
         for (ModuleComponent moduleComponent : moduleComponents) {
             for (xyz.revampes.Revamp.gui.component.Component component : moduleComponent.getSettingComponents()) {
-                if (component instanceof InputComponent && ((InputComponent) component).isFocused()) {
-                    if (component.keyPressed(keyCode, scanCode, modifiers)) {
+                if (component instanceof InputComponent inputComponent && inputComponent.isFocused()) {
+                    // Same reason as above: charTyped never reaches this screen, so the typed
+                    // character is handed to the input box from the key press that produced it.
+                    if (inputComponent.keyPressed(keyCode, scanCode, modifiers)) {
                         return true;
                     }
+                    char typed = typedChar(keyCode, modifiers);
+                    if (typed != 0 && inputComponent.charTyped(typed, modifiers)) {
+                        return true;
+                    }
+                    return true;
                 }
                 if (component instanceof KeyBindComponent && ((KeyBindComponent) component).isListening()) {
                     if (component.keyPressed(keyCode, scanCode, modifiers)) {
@@ -590,7 +637,7 @@ public class ClickGui extends Screen {
             }
         }
 
-        if (keyCode == 256) {
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             ModuleManager.ui.disable();
             clearFocusedInput();
             return true;
@@ -599,26 +646,41 @@ public class ClickGui extends Screen {
         return super.keyPressed(input);
     }
 
-    @Override
-    public boolean charTyped(CharacterEvent input) {
-        char chr = Character.toChars(input.codepoint())[0];
-        if (searchFocused && !Character.isISOControl(chr)) {
-            searchText += chr;
-            scrollOffset = 0;
-            updateModuleComponents();
-            return true;
+    /**
+     * Maps a GLFW key code plus modifiers to the character it types, or {@code 0} if it types none.
+     *
+     * <p>GLFW's key codes for the printable range are numerically equal to the ASCII code of the
+     * unshifted character, so the letters and digits map directly. Only the keys whose shift state
+     * changes the character need a table; everything else is either a control key or a keypad key
+     * and is deliberately ignored.
+     */
+    private static char typedChar(int keyCode, int modifiers) {
+        boolean shift = (modifiers & InputConstants.MOD_SHIFT) != 0;
+        if (keyCode >= InputConstants.KEY_A && keyCode <= InputConstants.KEY_Z) {
+            char lower = (char) ('a' + (keyCode - InputConstants.KEY_A));
+            return shift ? Character.toUpperCase(lower) : lower;
         }
-        for (ModuleComponent moduleComponent : moduleComponents) {
-            for (xyz.revampes.Revamp.gui.component.Component component : moduleComponent.getSettingComponents()) {
-                if (component instanceof InputComponent && ((InputComponent) component).isFocused()) {
-                    if (((InputComponent) component).charTyped(chr, 0)) {
-                        return true;
-                    }
-                }
-            }
+        if (keyCode >= InputConstants.KEY_0 && keyCode <= InputConstants.KEY_9) {
+            String unshifted = "0123456789";
+            String shifted = ")!@#$%^&*(";
+            int index = keyCode - InputConstants.KEY_0;
+            return (shift ? shifted : unshifted).charAt(index);
         }
-
-        return super.charTyped(input);
+        return switch (keyCode) {
+            case InputConstants.KEY_MINUS -> shift ? '_' : '-';
+            case InputConstants.KEY_EQUALS -> shift ? '+' : '=';
+            case InputConstants.KEY_LBRACKET -> shift ? '{' : '[';
+            case InputConstants.KEY_RBRACKET -> shift ? '}' : ']';
+            case InputConstants.KEY_BACKSLASH -> shift ? '|' : '\\';
+            case InputConstants.KEY_SEMICOLON -> shift ? ':' : ';';
+            case InputConstants.KEY_APOSTROPHE -> shift ? '"' : '\'';
+            case InputConstants.KEY_COMMA -> shift ? '<' : ',';
+            case InputConstants.KEY_PERIOD -> shift ? '>' : '.';
+            case InputConstants.KEY_SLASH -> shift ? '?' : '/';
+            case InputConstants.KEY_GRAVE -> shift ? '~' : '`';
+            case InputConstants.KEY_SPACE -> ' ';
+            default -> 0;
+        };
     }
 
     @Override

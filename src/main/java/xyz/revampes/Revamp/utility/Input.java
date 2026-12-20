@@ -66,6 +66,34 @@ public class Input {
     }
 
     /**
+     * Folds binds saved by older GLFW-based builds onto the SDL scancode that now produces the
+     * same physical key.
+     *
+     * <p>Under GLFW a key was stored as its <em>key code</em>; 26.3 stores the SDL
+     * <em>scancode</em> instead. The two disagree for the right-hand modifiers:
+     * {@code InputConstants.KEY_RSHIFT} is 229, which is GLFW's {@code GLFW_KEY_RIGHT_SHIFT} but
+     * is also SDL's {@code SDL_SCANCODE_RSHIFT}, so a stored 229 already means "right shift" and
+     * must be left alone. The old right-shift key code, 344, is the value that mapped onto
+     * {@code SDL_SCANCODE_LSHIFT} (225) -- which is why configs written by those builds opened the
+     * menu on the wrong key. Only those out-of-range legacy key codes are rewritten here.
+     *
+     * <p>Deliberately does not touch anything in the scancode range: 229/230/231/228 are all real
+     * keys that SDL reports and that {@link InputConstants#isKeyDown(int)} observes, so rewriting
+     * them would make binding "Right Shift" store "Left Shift" and the row would show the wrong
+     * key.
+     */
+    public static int legacyBind(int keyCode) {
+        return switch (keyCode) {
+            // GLFW right-hand key codes from pre-26.3 configs.
+            case 344 -> InputConstants.KEY_LSHIFT;
+            case 345 -> InputConstants.KEY_LCONTROL;
+            case 346 -> InputConstants.KEY_LALT;
+            case 347 -> InputConstants.KEY_LGUI;
+            default -> keyCode;
+        };
+    }
+
+    /**
      * 26.3 replaced GLFW with SDL3; {@link InputConstants#isKeyDown(int)} fronts both
      * keyboard and mouse-button state now (the GLFW window handle is gone).
      */

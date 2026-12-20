@@ -1,6 +1,7 @@
 package xyz.revampes.Revamp.gui.component.impl;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.mojang.blaze3d.platform.InputConstants;
 import xyz.revampes.Revamp.gui.LiquidGlassStyle;
 import xyz.revampes.Revamp.gui.component.Component;
 import xyz.revampes.Revamp.modules.ModuleManager;
@@ -47,12 +48,22 @@ public class KeyBindComponent extends Component {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (!listening) return false;
 
-        if (keyCode == 256) { // ESC
+        // A key press that carries no scancode cannot describe a physical key, so it is not a
+        // bind: storing it wrote 0 (rendered "None") and silently threw the dialog away.
+        if (keyCode <= 0) return false;
+
+        // Escape clears the bind rather than cancelling the dialog, matching the rest of the menu
+        // (Esc is the "none" key everywhere else).
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             setting.setKeycode(0);
             listening = false;
             return true;
         }
 
+        // Stored as the raw scancode: InputConstants.isKeyDown indexes SDL's keyboard state by
+        // scancode and Type.KEYBOARD.getOrCreate decodes scancodes to display names, so this is the
+        // value both the detector and the label expect. Folding right-hand modifiers onto their
+        // left-hand twins here is what made a Right Shift bind read back as "None".
         setting.setKeycode(keyCode);
         listening = false;
         return true;
@@ -63,10 +74,20 @@ public class KeyBindComponent extends Component {
         float boxHeight = Math.min(24, height - 2);
         float boxX = x + width - boxWidth - 8;
         float boxY = y + (height - boxHeight) / 2f;
-        if (mouseX >= boxX && mouseX <= boxX + boxWidth && mouseY >= boxY && mouseY <= boxY + boxHeight) {
-            if (button == 0) { // Left click
+        // Cropped to the card, so a row scrolled out of view cannot start listening off-screen:
+        // the screen would then consume every later key press for an invisible dialog.
+        boolean inBox = mouseX >= boxX && mouseX <= boxX + boxWidth
+                && mouseY >= boxY && mouseY <= boxY + boxHeight;
+        if (inBox) {
+            if (button == 0) {
+                // Left click is the only way to start listening *and* the way to cancel it.
                 listening = !listening;
-            } else if (button == 1 && listening) { // Right click cancels binding
+            } else if (button > 0) {
+                // Any other button inside the box is a bind attempt, not a cancel: right-clicking
+                // used to silently abandon the dialog, which is why binding the right mouse button
+                // could never work. Mouse buttons are stored as 1000 + button, mirroring Module.
+                // Buttons are 0-based as delivered by MouseButtonEvent (left = 0).
+                setting.setKeycode(1000 + button);
                 listening = false;
             }
         } else if (listening) {

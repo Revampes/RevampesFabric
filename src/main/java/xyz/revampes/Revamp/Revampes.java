@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import xyz.revampes.Revamp.commands.CommandManager;
 import xyz.revampes.Revamp.config.ConfigManager;
+import xyz.revampes.Revamp.events.impl.KeyEvent;
 import xyz.revampes.Revamp.events.impl.PreUpdateEvent;
 import xyz.revampes.Revamp.events.impl.SettingUpdateEvent;
 import xyz.revampes.Revamp.gui.ClickGui;
@@ -56,12 +57,37 @@ public class Revampes implements ModInitializer {
 			for (Module module : ModuleManager.getModules()) {
 				if (mc.gui.screen() == null) {
 					module.onKeyBind();
+					// Keybinds only polled above, so updates must run here too. Running them while a
+					// screen is open let UI.onUpdate() disable the menu on the very tick it opened,
+					// which broke the close keybind and starved the menu of its state.
+					if (module.isEnabled()) {
+						module.onUpdate();
+					}
 				} else if (mc.gui.screen() instanceof ClickGui) {
 					module.guiUpdate();
 				}
-				if (module.isEnabled()) {
-					module.onUpdate();
-				}
+			}
+		}
+	}
+
+	@EventHandler
+	public void onKey(KeyEvent event) {
+		// Latch the press for every module bound to it. onKeyBind() polls once per tick, so a tap
+		// that begins and ends between two ticks would otherwise never be seen.
+		if (event.action != KeyAction.Press) {
+			return;
+		}
+		if (Utils.nullCheck() && mc.gui.screen() != null) {
+			return;
+		}
+		int key = event.key;
+		for (Module module : ModuleManager.getModules()) {
+			int keycode = module.getKeycode();
+			if (keycode == 0) {
+				continue;
+			}
+			if (keycode == key || (keycode >= 1000 && keycode - 1000 == key)) {
+				module.queueKeyPress();
 			}
 		}
 	}
@@ -85,6 +111,9 @@ public class Revampes implements ModInitializer {
 		EVENT_BUS.subscribe(new HudRenderer());
 		HudManager.register(new KuudraNotificationsWidget());
 		CroesusKeyMappings.register();
+		// Additional, vanilla-visible way to open the menu: Options -> Controls -> Key Binds.
+		// The ;revampes / /revampes commands and the ClickGui module bind are untouched.
+		MenuKeyMapping.register();
 		LocationUtils.init();
 		ConfigManager.createConfigDir();
 	}

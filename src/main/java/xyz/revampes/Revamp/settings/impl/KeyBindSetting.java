@@ -55,6 +55,9 @@ public class KeyBindSetting extends ButtonSetting {
         if (module != null) {
             module.setBind(keycode);
         } else {
+            // Standalone binds bypass Module#setBind. Stored verbatim for the same reason it is
+            // there: a captured key is already the scancode both isKeyDown and KEYBOARD.getOrCreate
+            // expect, and normalising it would silently swap Right Shift for Left Shift.
             this.ownKeycode = keycode;
         }
     }

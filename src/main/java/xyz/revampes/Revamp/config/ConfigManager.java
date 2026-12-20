@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import xyz.revampes.Revamp.modules.ModuleManager;
 import xyz.revampes.Revamp.settings.Setting;
 import xyz.revampes.Revamp.settings.impl.*;
+import xyz.revampes.Revamp.utility.Input;
 import xyz.revampes.Revamp.modules.Module;
 
 import java.io.*;
@@ -24,6 +25,14 @@ public class ConfigManager {
     private static JsonObject serverConfig;
     private static boolean firstDefaultConfigMissing;
     private static boolean languagePromptCompleted;
+
+    /**
+     * Bumped when a module's opt-in default changes and the change must also apply to configs that
+     * already saved the old value. Stored in the config file so each migration runs exactly once
+     * and a user's later choice (e.g. turning {@code Commands} back off) is respected.
+     */
+    private static final String MIGRATION_KEY = "_configVersion";
+    private static final int CONFIG_VERSION = 1;
 
 
     public static void createConfigDir() {
@@ -196,12 +205,21 @@ public class ConfigManager {
     public static void saveConfig() {
         try (Writer writer = Files.newBufferedWriter(DEFAULT_CONFIG)) {
             JsonObject config = new JsonObject();
+            // Record the schema version on every save, otherwise the marker written by
+            // migrateConfig() would be dropped here and the migration would re-run (and silently
+            // re-enable Commands) on every launch.
+            config.addProperty(MIGRATION_KEY, CONFIG_VERSION);
             for (Module module : ModuleManager.getModules()) {
                 if (module.ignoreOnSave) continue;
                 JsonObject moduleObject = new JsonObject();
-                boolean shouldBeEnabled = module.isEnabled();
-                if (module.getName().equalsIgnoreCase("ClickGui")) shouldBeEnabled = false;
-                moduleObject.addProperty("enabled", shouldBeEnabled);
+                // ClickGui is a screen, not a feature: it must never be restored as "enabled" on
+                // startup, or the menu would pop open on game load. It used to be saved as
+                // explicitly disabled, which also meant every SettingUpdateEvent-triggered save
+                // (including the one fired by the very toggle that opened it) wrote "enabled:
+                // false" and the module could never stay on. Skipping it entirely preserves the
+                // keybind without corrupting the open/closed state.
+                if (module.getName().equalsIgnoreCase("ClickGui")) continue;
+                moduleObject.addProperty("enabled", module.isEnabled());
                 moduleObject.addProperty("keybind", module.getKeycode());
                 moduleObject.addProperty("hidden", module.isHidden());
                 JsonObject settingsObject = new JsonObject();
@@ -243,11 +261,20 @@ public class ConfigManager {
         if (!Files.exists(DEFAULT_CONFIG)) {
             firstDefaultConfigMissing = true;
             enableDefaultModules();
+            if (ModuleManager.cape != null) {
+                ModuleManager.cape.applyCape();
+            }
             return;
         }
         try (Reader reader = Files.newBufferedReader(DEFAULT_CONFIG)) {
             JsonObject config = gson.fromJson(reader, JsonObject.class);
-            if (config == null) return;
+            if (config == null) {
+                if (ModuleManager.cape != null) {
+                    ModuleManager.cape.applyCape();
+                }
+                return;
+            }
+            migrateConfig(config);
             for (Module module : ModuleManager.getModules()) {
                 if (!config.has(module.getName())) {
                     if (module.defaultEnabled && !module.isEnabled()) module.enable();
@@ -259,7 +286,10 @@ public class ConfigManager {
                 } else if (!moduleObject.get("enabled").getAsBoolean() && module.isEnabled()) {
                     module.disable();
                 }
-                if (moduleObject.has("keybind")) module.setBind(moduleObject.get("keybind").getAsInt());
+                // A value read from disk may predate 26.3's switch to scancodes, so it is
+                // normalised here -- and only here. setBind itself stores what it is given, because
+                // binds captured from the menu are already correct scancodes.
+                if (moduleObject.has("keybind")) module.setBind(Input.legacyBind(moduleObject.get("keybind").getAsInt()));
                 if (moduleObject.has("hidden")) module.setHidden(moduleObject.get("hidden").getAsBoolean());
                 if (!moduleObject.has("settings")) continue;
                 JsonObject settingsObject = moduleObject.getAsJsonObject("settings");
@@ -302,6 +332,13 @@ public class ConfigManager {
         } catch (IOException e) {
             System.err.println("Failed to load config: " + e.getMessage());
         }
+        // The cape is resolved from a saved setting, but module construction (and the first
+        // applyCape()) happens before this method has read the config. Re-resolve now that the
+        // saved selection is in place, so the cape is correct on the first world join instead of
+        // only after the module has been toggled from the menu.
+        if (ModuleManager.cape != null) {
+            ModuleManager.cape.applyCape();
+        }
     }
 
     public static boolean shouldShowLanguagePrompt() {
@@ -311,6 +348,42 @@ public class ConfigManager {
     public static void completeLanguagePrompt() {
         languagePromptCompleted = true;
         firstDefaultConfigMissing = false;
+    }
+
+    /**
+     * Brings an already-saved config up to {@link #CONFIG_VERSION}.
+     *
+     * <p>{@link #enableDefaultModules()} only covers modules that are absent from the file, so it
+     * cannot fix a module an older build wrote as {@code enabled: false}. The chat-command hook is
+     * gated behind the {@code Commands} module, and it shipped disabled: every existing config kept
+     * that value, which left {@code ;help} and {@code /revampes} forwarding to the server and the
+     * menu unreachable from chat. The stored version makes this run once, so switching the module
+     * back off afterwards sticks.
+     */
+    private static void migrateConfig(JsonObject config) {
+        JsonElement versionElement = config.get(MIGRATION_KEY);
+        int version = versionElement != null && versionElement.isJsonPrimitive()
+                ? versionElement.getAsInt() : 0;
+        if (version >= CONFIG_VERSION) {
+            return;
+        }
+
+        if (version < 1) {
+            // v1: opt every existing config into the chat commands and the cosmetic cape, both of
+            // which used to ship disabled and therefore never worked until toggled by hand.
+            forceEnable(config, "Commands");
+            forceEnable(config, "Cape");
+        }
+
+        config.addProperty(MIGRATION_KEY, CONFIG_VERSION);
+    }
+
+    /** Sets {@code enabled: true} on a saved module entry, if one exists. */
+    private static void forceEnable(JsonObject config, String moduleName) {
+        JsonElement module = config.get(moduleName);
+        if (module != null && module.isJsonObject()) {
+            module.getAsJsonObject().addProperty("enabled", true);
+        }
     }
 
     /**

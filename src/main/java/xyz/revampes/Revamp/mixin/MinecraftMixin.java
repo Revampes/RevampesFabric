@@ -45,6 +45,16 @@ public abstract class MinecraftMixin {
     }
     @Inject(at = @At("HEAD"), method = "tick()V")
     public void onPreTick(CallbackInfo info) {
+        // Installs a menu screen that was requested from a chat command on a previous tick.
+        // Must run before the rest of the tick: the ChatScreen that requested it has already
+        // torn down by now, and doing it here means the screen is live for the whole tick.
+        if (xyz.revampes.Revamp.modules.ModuleManager.ui != null) {
+            xyz.revampes.Revamp.modules.ModuleManager.ui.tick();
+        }
+        // Vanilla key mapping for the menu, polled at the same point and for the same reason: the
+        // handler has already consumed this tick's key presses, so a mapping assigned in vanilla
+        // options can only be read here, never from a client key event.
+        xyz.revampes.Revamp.utility.MenuKeyMapping.tick();
         if (level != null && player != null) {
             Revampes.EVENT_BUS.post(new PreUpdateEvent());
         }

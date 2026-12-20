@@ -11,6 +11,7 @@ import xyz.revampes.Revamp.settings.impl.KeyBindSetting;
 import xyz.revampes.Revamp.settings.impl.SliderSetting;
 import xyz.revampes.Revamp.utility.Utils;
 import xyz.revampes.Revamp.modules.impl.client.UI;
+import xyz.revampes.Revamp.modules.impl.render.FreeLook;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -34,6 +35,8 @@ public class Module {
     public static boolean sort;
     public static List<String> categoriesString = new ArrayList<>();
     private boolean bindingKey = false;
+    /** Set by a key event so a tap between ticks is not lost; consumed by {@link #onKeyBind()}. */
+    private boolean pendingPress = false;
     public boolean shouldEnable;
 
     static {
@@ -203,11 +206,20 @@ public class Module {
             } else {
                 isPressed = InputConstants.isKeyDown(this.keycode);
             }
-            if (this.keycode == ModuleManager.freeLook.getKeycode() && ModuleManager.freeLook.mode.getValue() == 1) {
+            // FreeLook in "Hold" mode is driven by its own key state rather than by toggling
+            // (see FreeLook#onUpdate). Scope the exemption to the FreeLook instance only:
+            // comparing keycodes here used to swallow the ClickGui keybind whenever both
+            // modules happened to be bound to the same key.
+            FreeLook freeLook = ModuleManager.freeLook;
+            if (this == freeLook && freeLook.mode.getValue() == 1) {
                 return;
             }
 
-            if (!this.isToggled && isPressed) {
+            // A tap shorter than one tick must not be lost. Polling alone only observes the key if
+            // it happens to still be held when this runs, so a quick press was frequently missed
+            // entirely -- most visibly for the menu, where a tap does nothing. The latch below is
+            // set by the key event itself and also covers that press.
+            if ((isPressed || consumePendingPress()) && !this.isToggled) {
                 this.toggle();
                 this.isToggled = true;
             } else if (!isPressed) {
@@ -218,6 +230,23 @@ public class Module {
             Utils.addChatMessage("Keybind check failed. Reset to NONE");
             this.keycode = 0;
         }
+    }
+
+    /**
+     * Records that this module's bound key was pressed, so {@link #onKeyBind()} toggles it even if
+     * the key was already released by the next tick.
+     */
+    public void queueKeyPress() {
+        this.pendingPress = true;
+    }
+
+    /** Returns and clears the pending-press latch. */
+    private boolean consumePendingPress() {
+        if (!this.pendingPress) {
+            return false;
+        }
+        this.pendingPress = false;
+        return true;
     }
 
     public static boolean isScrollDown(int key) {
@@ -262,6 +291,11 @@ public class Module {
     }
 
     public void setBind(int keybind) {
+        // Stored verbatim: a bind captured from the keyboard is already an SDL scancode, which is
+        // exactly what InputConstants.isKeyDown and Type.KEYBOARD.getOrCreate expect. Normalising
+        // here used to fold 229 (Right Shift) onto 225 (Left Shift), so the menu stored one key and
+        // displayed another -- and on a fresh bind the row read as the wrong key entirely. Legacy
+        // config values are converted in ConfigManager instead, where the value really is old.
         this.keycode = keybind;
         Revampes.EVENT_BUS.post(new SettingUpdateEvent());
     }

@@ -53,6 +53,8 @@ jobs:
         id: version
         shell: bash
         run: |
+          set -uo pipefail
+
           current_version=$(sed -n 's/^mod_version=//p' gradle.properties)
           version_without_metadata="${current_version%%+*}"
           metadata=""
@@ -61,18 +63,81 @@ jobs:
           fi
           base_version="${version_without_metadata%%-*}"
           IFS='.' read -r major minor patch <<< "$base_version"
-          next_version="$major.$minor.$((patch + 1))$metadata"
-          sed -i "s/^mod_version=.*/mod_version=$next_version/" gradle.properties
-          echo "version=$next_version" >> "$GITHUB_OUTPUT"
+
+          # Version control comes from the FIRST LINE of the commit message.
+          # Three positional markers, left to right: major, minor, patch.
+          #   "/" = leave that component unchanged
+          #   "+" = bump that component by one
+          # Every component after a bumped one is reset to 0, so "+//"   1.3.3 -> 2.0.0
+          #                                                      "/+/"  1.3.3 -> 1.4.0
+          #                                                      "//+"  1.3.3 -> 1.3.4
+          #                                                      "///"  1.3.3 -> 1.3.3
+          # Characters outside these markers are ignored, so the markers can
+          # appear anywhere in the first line: "fix: crash +//" is also valid.
+          # A first line containing no markers at all means "no change".
+          subject=$(printf '%s\n' "${COMMIT_MESSAGE:-}" | head -n 1)
+          markers=""
+          for ((i = 0; i < ${#subject}; i++)); do
+            ch="${subject:i:1}"
+            if [[ "$ch" == "+" || "$ch" == "/" ]]; then
+              markers+="$ch"
+              [[ ${#markers} -eq 3 ]] && break
+            fi
+          done
+
+          major_bump=0
+          minor_bump=0
+          patch_bump=0
+          if [[ "${markers:0:1}" == "+" ]]; then major_bump=1; fi
+          if [[ "${markers:1:1}" == "+" ]]; then minor_bump=1; fi
+          if [[ "${markers:2:1}" == "+" ]]; then patch_bump=1; fi
+
+          new_major=$major
+          new_minor=$minor
+          new_patch=$patch
+          if (( major_bump )); then
+            new_major=$((major + 1)); new_minor=0; new_patch=0
+          elif (( minor_bump )); then
+            new_minor=$((minor + 1)); new_patch=0
+          elif (( patch_bump )); then
+            new_patch=$((patch + 1))
+          fi
+
+          next_version="$new_major.$new_minor.$new_patch$metadata"
+          echo "current=$current_version" >> "$GITHUB_OUTPUT"
+          echo "version=$next_version"      >> "$GITHUB_OUTPUT"
+          echo "markers='${markers}'"
+          echo "Version: $current_version -> $next_version (markers: '${markers}')"
+
+          if [[ "$next_version" != "$current_version" ]]; then
+            sed -i "s/^mod_version=.*/mod_version=$next_version/" gradle.properties
+            echo "changed=true"  >> "$GITHUB_OUTPUT"
+
+            bump_line="chore: bump version to $next_version"
+            bump_message=$(git log -1 --pretty=%B | sed '1d' | sed '/^$/d' | sed 's/^/  /')
+            if [[ -n "$bump_message" ]]; then
+              printf '%s\n\n%s\n' "$bump_message" "$bump_line" > bump_message.txt
+            else
+              printf '%s\n' "$bump_line" > bump_message.txt
+            fi
+            echo "message_file=bump_message.txt" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No version change requested, skipping commit."
+          fi
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
 
       - name: Commit version bump
+        if: steps.version.outputs.changed == 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          MESSAGE_FILE: ${{ steps.version.outputs.message_file }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add gradle.properties
-          git commit -m "chore: bump version to $VERSION"
+          git commit -F "$MESSAGE_FILE"
           git push origin HEAD:${GITHUB_REF_NAME}
 
       - name: Set up JDK
@@ -101,4 +166,5 @@ jobs:
           - **Version:** $VERSION
           - **Commit/push ID:** $COMMIT_ID
           - **Pushed by:** $PUSHER
-          - **Changes:** $CHANGE_DESCRIPTION"
+          - **Changes:** $CHANGE_DESCRIPTION
+          - **Version control:** first line of the commit message \`///\` (major/minor/patch, \`+\` bumps, \`/\` keeps)"
