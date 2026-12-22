@@ -22,7 +22,7 @@ public class ModuleComponent extends Component {
     private final Module module;
     private boolean expanded;
     private final List<Component> settingComponents;
-    private final float moduleSpacing = 5f;
+    private final float moduleSpacing = 3f;
 
     public ModuleComponent(Module module, float x, float y, float width, float height) {
         super(x, y, width, height);
@@ -35,41 +35,41 @@ public class ModuleComponent extends Component {
         for (Setting setting : module.getSettings()) {
             if (!setting.getGroup().isEmpty() && !setting.getGroup().equals(currentGroup)) {
                 currentGroup = setting.getGroup();
-                settingComponents.add(new LabelComponent(currentGroup, x + 5, settingY, width - 10, 11));
-                settingY += 11 + 2;
+                settingComponents.add(new LabelComponent(currentGroup, x + 5, settingY, width - 10, 9));
+                settingY += 9 + 1;
             }
             if (setting instanceof xyz.revampes.Revamp.settings.impl.KeyBindSetting) {
                 settingComponents.add(new KeyBindComponent((xyz.revampes.Revamp.settings.impl.KeyBindSetting) setting,
-                        x + 5, settingY, width - 10, height - 5));
-                settingY += height - 5 + 2;
+                        x + 5, settingY, width - 10, height - 10));
+                settingY += height - 10 + 1;
             } else if (setting instanceof ActionButtonSetting) {
                 settingComponents.add(new ActionButtonComponent((ActionButtonSetting) setting,
-                        x + 5, settingY, width - 10, height - 5));
-                settingY += height - 5 + 2;
+                        x + 5, settingY, width - 10, height - 10));
+                settingY += height - 10 + 1;
             } else if (setting instanceof xyz.revampes.Revamp.settings.impl.ButtonSetting) {
                 settingComponents.add(new ButtonComponent((xyz.revampes.Revamp.settings.impl.ButtonSetting) setting,
-                        x + 5, settingY, width - 10, height - 5));
-                settingY += height - 5 + 2;
+                        x + 5, settingY, width - 10, height - 10));
+                settingY += height - 10 + 1;
             } else if (setting instanceof xyz.revampes.Revamp.settings.impl.SliderSetting) {
                 settingComponents.add(new SliderComponent((xyz.revampes.Revamp.settings.impl.SliderSetting) setting,
-                        x + 5, settingY, width - 10, height - 5));
-                settingY += height - 5 + 2;
+                        x + 5, settingY, width - 10, height - 10));
+                settingY += height - 10 + 1;
             } else if (setting instanceof xyz.revampes.Revamp.settings.impl.SelectSetting) {
                 settingComponents.add(new SelectComponent((xyz.revampes.Revamp.settings.impl.SelectSetting) setting,
-                        x + 5, settingY, width - 10, height - 5));
-                settingY += height - 5 + 2;
+                        x + 5, settingY, width - 10, height - 10));
+                settingY += height - 10 + 1;
             } else if (setting instanceof xyz.revampes.Revamp.settings.impl.MultiSelectSetting) {
                 settingComponents.add(new MultiSelectComponent((xyz.revampes.Revamp.settings.impl.MultiSelectSetting) setting,
-                        x + 5, settingY, width - 10, height - 5));
-                settingY += height - 5 + 2;
+                        x + 5, settingY, width - 10, height - 10));
+                settingY += height - 10 + 1;
             } else if (setting instanceof xyz.revampes.Revamp.settings.impl.InputSetting) {
                 settingComponents.add(new InputComponent((xyz.revampes.Revamp.settings.impl.InputSetting) setting,
-                        x + 5, settingY, width - 10, height - 5));
-                settingY += height - 5 + 2;
+                        x + 5, settingY, width - 10, height - 10));
+                settingY += height - 10 + 1;
             } else if (setting instanceof xyz.revampes.Revamp.settings.impl.ColorSetting) {
                 settingComponents.add(new ColorComponent((xyz.revampes.Revamp.settings.impl.ColorSetting) setting,
-                        x + 5, settingY, width - 10, height - 5));
-                settingY += height - 5 + 2;
+                        x + 5, settingY, width - 10, height - 10));
+                settingY += height - 10 + 1;
             }
         }
     }
@@ -98,7 +98,6 @@ public class ModuleComponent extends Component {
                 module.isEnabled() ? (isLight ? 0xFF8A939A : 0xFFB4B4B4) : (isLight ? 0xFFDADADA : 0xFF3A3A3A));
         RenderUtils.drawRoundedRect(context, module.isEnabled() ? switchX + 14 : switchX + 2, switchY + 2, 12, 12, 6,
                 module.isEnabled() ? 0xFFFFFFFF : (isLight ? 0xFFFFFFFF : 0xFF858585));
-        if (expanded) RenderUtils.drawRoundedBorder(context, x, y, width, getTotalHeight(), 8, outline);
     }
 
     @Override
@@ -109,7 +108,15 @@ public class ModuleComponent extends Component {
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
         if (mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height) {
-            if (button == 0 && mouseX >= x + width - 44 && module != ModuleManager.ui) module.toggle();
+            // The toggle hitbox is the drawn switch, not a wider strip: the old test started 6px left
+            // of the switch (x + width - 44 against a switch drawn at x + width - 38) with no upper
+            // bound, so a left click in that strip expanded the card instead of toggling it, and one
+            // in the gap right of the switch did the same.
+            float switchX = x + width - 38;
+            float switchY = y + (height - 16) / 2f;
+            boolean onSwitch = mouseX >= switchX && mouseX <= switchX + 28
+                    && mouseY >= switchY && mouseY <= switchY + 16;
+            if (button == 0 && onSwitch && module != ModuleManager.ui) module.toggle();
             else if (button == 0 || button == 1) expanded = !expanded;
             else if (button == 2) module.setHidden(!module.isHidden());
             return;
@@ -127,10 +134,10 @@ public class ModuleComponent extends Component {
     public float getTotalHeight() {
         if (!expanded) return height + moduleSpacing;
 
-        float total = height + 6;
+        float total = height + 3;
         for (Component component : settingComponents) {
             if (component.isVisible()) {
-                total += component.getHeight() + 3;
+                total += component.getHeight() + 1;
                 if (component instanceof ColorComponent color && color.isExpanded()) {
                     total += color.getPickerHeight();
                 }

@@ -24,7 +24,9 @@ public class LabelComponent extends Component {
         int color = LiquidGlassStyle.isEnabled() ? LiquidGlassStyle.textColor()
                 : isLight ? new Color(70, 70, 70).getRGB() : new Color(200, 200, 200).getRGB();
 
-        context.fill((int) x, (int) (y + height / 2), (int) (x + width), (int) (y + height / 2 + 1),
+        // Divider sits below the group label instead of through the middle of the text,
+        // so headers like "Markers" / "Style" no longer overlap the horizontal line.
+        context.fill((int) x, (int) (y + height), (int) (x + width), (int) (y + height + 1),
                 isLight ? 0x40000000 : 0x40FFFFFF);
         context.text(mc.font, text, (int) (x + 2), (int) (y + 1), color, false);
     }

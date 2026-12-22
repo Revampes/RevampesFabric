@@ -6,6 +6,7 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -118,6 +119,12 @@ public final class GlassRenderer {
                 .withFragmentShader(fragment)
                 .withBindGroupLayout(layout.build())
                 .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+                // 26.3: a pipeline that never declares a color target state ends up with an
+                // empty target list, which {@code FrontendRenderPass#setPipeline} rejects
+                // ("Render pass color attachment count must match...") against our single
+                // attachment passes. ColorTargetState.DEFAULT (no blend, RGBA8_UNORM) is the
+                // same state vanilla's PostChain uses for full-screen passes.
+                .withColorTargetState(ColorTargetState.DEFAULT)
                 .withVertexBinding(0, DefaultVertexFormat.POSITION)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .build());

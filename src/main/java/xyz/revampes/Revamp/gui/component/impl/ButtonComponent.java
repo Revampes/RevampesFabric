@@ -19,10 +19,19 @@ public class ButtonComponent extends Component {
         this.setting = setting;
     }
 
+    /** Drawn switch rectangle. Shared with {@link #mouseClicked} so the hitbox cannot drift. */
+    private float switchX() {
+        return x + width - 38;
+    }
+
+    private float switchY() {
+        return y + (height - 16) / 2f;
+    }
+
     @Override
     public boolean isHovered(double mouseX, double mouseY) {
-        float switchX = x + width - 36;
-        float switchY = y + (height - 16) / 2f;
+        float switchX = switchX();
+        float switchY = switchY();
         return mouseX >= switchX && mouseX <= switchX + 28 && mouseY >= switchY && mouseY <= switchY + 16;
     }
 
@@ -35,8 +44,8 @@ public class ButtonComponent extends Component {
         isHovered = isHovered(mouseX, mouseY);
         context.text(mc.font, setting.getTransName(), (int) (x + 4), (int) (y + height / 2 - 4),
                 LiquidGlassStyle.textColor(), false);
-        float switchX = x + width - 36;
-        float switchY = y + (height - 16) / 2f;
+        float switchX = switchX();
+        float switchY = switchY();
         RenderUtils.drawRoundedRect(context, switchX, switchY, 28, 16, 8,
                 setting.isToggled() ? (isLight ? 0xFF8A939A : 0xFFB4B4B4)
                         : (isLight ? 0xFFDADADA : 0xFF3A3A3A));
@@ -50,9 +59,23 @@ public class ButtonComponent extends Component {
         return false;
     }
 
+    /**
+     * Applies a click that landed inside this row.
+     *
+     * <p>Only the left button acts. Every other setting component checks the button, and so does
+     * {@link xyz.revampes.Revamp.gui.component.impl.ModuleComponent} (right button = collapse,
+     * middle = hide), but this one used to ignore it entirely: right-clicking a module to collapse
+     * it hit the settings row above the card first, toggling whichever setting sat under the
+     * cursor, and because {@code ClickGui} returns as soon as a setting consumes the click the
+     * module never collapsed. Middle-clicking did the same, silently flipping a setting.
+     *
+     * <p>The hit test is cropped to the visible card for the same reason
+     * {@code KeyBindComponent} crops its box: a row scrolled out of view still has a laid-out
+     * {@code y}, so an unchecked click could reach a control the player cannot see.
+     */
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
-        if (!isVisible()) {
+        if (!isVisible() || button != 0) {
             return;
         }
 

@@ -3,7 +3,6 @@ package xyz.revampes.Revamp.modules.impl.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import xyz.revampes.Revamp.gui.ClickGui;
 import xyz.revampes.Revamp.modules.Module;
-import xyz.revampes.Revamp.settings.impl.ButtonSetting;
 import xyz.revampes.Revamp.settings.impl.SelectSetting;
 import xyz.revampes.Revamp.utility.Utils;
 
@@ -13,7 +12,6 @@ public class UI extends Module {
     private String[] clickGuiColors = new String[] {"Light", "Dark"};
     private String[] CNclickGuiColors = new String[] {"浅色", "深色"};
 
-    public static ButtonSetting liquidGlass;
     public static SelectSetting lang, clickGuiColor;
 
     public UI() {
@@ -27,7 +25,8 @@ public class UI extends Module {
 
         this.registerSetting(lang = new SelectSetting("Language", "语言", 0, langs, langs));
         this.registerSetting(clickGuiColor = new SelectSetting("Background Color", "背景颜色", 1, clickGuiColors, CNclickGuiColors));
-        this.registerSetting(liquidGlass = new ButtonSetting("Liquid Glass", "液态玻璃", true));
+        // The "Liquid Glass" toggle is gone: its blur cost was too high to be worth offering.
+        // It is deliberately not registered, so it no longer appears in the settings list.
     }
 
     @Override

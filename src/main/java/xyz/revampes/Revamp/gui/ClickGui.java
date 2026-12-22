@@ -245,18 +245,16 @@ public class ClickGui extends Screen {
         for (ModuleComponent component : moduleComponents) {
             if (component.getY() < y + height && component.getY() + component.getTotalHeight() > y + 84) {
                 if (component.isExpanded()) {
-                    float settingY = component.getY() + component.getHeight() + 6;
+                    float settingY = component.getY() + component.getHeight() + 3;
                     for (xyz.revampes.Revamp.gui.component.Component setting : component.getSettingComponents()) {
                         if (!setting.isVisible()) continue;
                         setting.updatePosition(component.getX() + 10, settingY);
-                        LiquidGlassStyle.drawControl(context, component.getX() + 8, settingY - 2,
-                                component.getWidth() - 16, setting.getHeight() + 1, false, false);
                         if (!(setting instanceof SelectComponent && ((SelectComponent) setting).isExpanded())
                                 && !(setting instanceof MultiSelectComponent && ((MultiSelectComponent) setting).isExpanded())
                                 && !(setting instanceof ColorComponent && ((ColorComponent) setting).isExpanded())) {
                             setting.render(context, mouseX, mouseY, delta);
                         }
-                        settingY += setting.getHeight() + 3
+                        settingY += setting.getHeight() + 1
                                 + (setting instanceof ColorComponent color && color.isExpanded() ? color.getPickerHeight() : 0);
                     }
                 }
@@ -265,7 +263,7 @@ public class ClickGui extends Screen {
         }
         for (ModuleComponent component : moduleComponents) {
             if (!component.isExpanded()) continue;
-            float settingY = component.getY() + component.getHeight() + 6;
+            float settingY = component.getY() + component.getHeight() + 3;
             for (xyz.revampes.Revamp.gui.component.Component setting : component.getSettingComponents()) {
                 if (!setting.isVisible()) continue;
                 if ((setting instanceof SelectComponent && ((SelectComponent) setting).isExpanded())
@@ -274,7 +272,7 @@ public class ClickGui extends Screen {
                     setting.updatePosition(component.getX() + 10, settingY);
                     setting.render(context, mouseX, mouseY, delta);
                 }
-                settingY += setting.getHeight() + 3
+                settingY += setting.getHeight() + 1
                         + (setting instanceof ColorComponent color && color.isExpanded() ? color.getPickerHeight() : 0);
             }
         }
@@ -309,11 +307,43 @@ public class ClickGui extends Screen {
         return false;
     }
 
+    /**
+     * Enables the click-geometry trace with {@code -Drevampes.debugClicks=true}.
+     *
+     * <p>Kept as a property so a normal launch pays nothing: it is read once at class init and the
+     * log call sites are skipped entirely unless the operator opts in. Used to tell apart "the
+     * screen never receives the click" from "the click lands outside every hitbox".
+     */
+    private static final boolean DEBUG_CLICKS = Boolean.getBoolean("revampes.debugClicks");
+
+    /**
+     * Translates a 26.3 mouse-button index to the 0-based index the menu components use.
+     *
+     * <p>26.3 reports buttons 1-based ({@code InputConstants.MOUSE_BUTTON_LEFT == 1},
+     * {@code MOUSE_BUTTON_MIDDLE == 2}, {@code MOUSE_BUTTON_RIGHT == 3}), whereas every
+     * component in this menu tests {@code button == 0} for the left button. Passing the raw
+     * value through meant no click ever matched: categories would not switch, cards would not
+     * toggle and no setting responded. Normalising once here keeps the 0-based convention the
+     * components are written against.
+     */
+    private static int caseButton(int button) {
+        return button - 1;
+    }
+
+    private static void debugClick(String what) {
+        if (!DEBUG_CLICKS) return;
+        Revampes.LOGGER.info("[ClickGui] {}", what);
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mouseX = click.x();
         double mouseY = click.y();
-        int button = click.button();
+        int button = caseButton(click.button());
+
+        debugClick("mouseClicked raw=" + click.button() + " normalised=" + button + " at=" + mouseX + "," + mouseY
+                + " panel=[" + x + "," + y + " " + width + "x" + height + "]"
+                + " modules=" + moduleComponents.size());
 
         int searchX = (int) (x + width - 238);
         if (isEditHudButtonHovered(mouseX, mouseY) && button == 0) {
@@ -370,6 +400,11 @@ public class ClickGui extends Screen {
                             ? ((ColorComponent) setting).getPickerHeight() : 0;
                     if (mouseX >= setting.getX() && mouseX <= setting.getX() + setting.getWidth()
                             && mouseY >= setting.getY() && mouseY <= setting.getY() + setting.getHeight() + extra) {
+                        debugClick("-> setting " + setting.getClass().getSimpleName()
+                                + " [x=" + setting.getX() + ",y=" + setting.getY()
+                                + " " + setting.getWidth() + "x" + setting.getHeight() + "+" + extra + "]"
+                                + " y-range=" + setting.getY() + ".." + (setting.getY() + setting.getHeight() + extra)
+                                + " module=" + module.getModule().getName());
                         setting.mouseClicked(mouseX, mouseY, button);
                         recomputeTotalModuleHeight();
                         layoutModuleCards();
@@ -379,6 +414,7 @@ public class ClickGui extends Screen {
             }
             if (mouseX >= module.getX() && mouseX <= module.getX() + module.getWidth()
                     && mouseY >= module.getY() && mouseY <= module.getY() + module.getHeight()) {
+                debugClick("-> module card " + module.getModule().getName() + " button=" + button);
                 module.mouseClicked(mouseX, mouseY, button);
                 recomputeTotalModuleHeight();
                 layoutModuleCards();
@@ -528,7 +564,7 @@ public class ClickGui extends Screen {
     public boolean mouseReleased(MouseButtonEvent click) {
         double mouseX = click.x();
         double mouseY = click.y();
-        int button = click.button();
+        int button = caseButton(click.button());
         dragging = false;
         float scale = 1.0f;
         mouseX *= scale;
@@ -545,7 +581,7 @@ public class ClickGui extends Screen {
     public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
         double mouseX = click.x();
         double mouseY = click.y();
-        int button = click.button();
+        int button = caseButton(click.button());
         float scale = 1.0f;
         if (dragging) {
             x = Mth.clamp((float) mouseX - dragX, 0, mc.getWindow().getGuiScaledWidth() - width);
@@ -647,12 +683,15 @@ public class ClickGui extends Screen {
     }
 
     /**
-     * Maps a GLFW key code plus modifiers to the character it types, or {@code 0} if it types none.
+     * Maps a 26.3 key value plus modifiers to the character it types, or {@code 0} if it types none.
      *
-     * <p>GLFW's key codes for the printable range are numerically equal to the ASCII code of the
-     * unshifted character, so the letters and digits map directly. Only the keys whose shift state
-     * changes the character need a table; everything else is either a control key or a keypad key
-     * and is deliberately ignored.
+     * <p>26.3 replaced GLFW with SDL3, so {@code InputConstants.KEY_*} -- and therefore
+     * {@link KeyEvent#key()} -- are USB/SDL <em>scancodes</em>, not GLFW key codes. They are no
+     * longer numerically equal to ASCII: the letters are contiguous ({@code KEY_A == 4} through
+     * {@code KEY_Z == 29}) but the digits start at {@code KEY_1 == 30} and put {@code KEY_0} last
+     * ({@code 39}), so the range {@code KEY_0..KEY_9} is empty -- which is why typing a digit into
+     * the search box produced nothing. The rows below follow the SDL scancode order, and the
+     * shifted string is laid out to match it position by position.
      */
     private static char typedChar(int keyCode, int modifiers) {
         boolean shift = (modifiers & InputConstants.MOD_SHIFT) != 0;
@@ -660,10 +699,12 @@ public class ClickGui extends Screen {
             char lower = (char) ('a' + (keyCode - InputConstants.KEY_A));
             return shift ? Character.toUpperCase(lower) : lower;
         }
-        if (keyCode >= InputConstants.KEY_0 && keyCode <= InputConstants.KEY_9) {
-            String unshifted = "0123456789";
-            String shifted = ")!@#$%^&*(";
-            int index = keyCode - InputConstants.KEY_0;
+        // SDL orders the digit row 1..9 then 0, so the lookup is indexed by scancode offset
+        // instead of assuming '0' comes first.
+        if (keyCode >= InputConstants.KEY_1 && keyCode <= InputConstants.KEY_0) {
+            String unshifted = "1234567890";
+            String shifted = "!@#$%^&*()";
+            int index = keyCode - InputConstants.KEY_1;
             return (shift ? shifted : unshifted).charAt(index);
         }
         return switch (keyCode) {

@@ -11,8 +11,19 @@ public final class LiquidGlassStyle {
     private LiquidGlassStyle() {
     }
 
+    /**
+     * Liquid Glass is disabled outright.
+     *
+     * <p>The blur path reads back the entire main render target and runs two full-screen blur
+     * passes ({@code BLUR_RADIUS} 18, up to {@code MAX_RADIUS} 64 taps) every frame, which made
+     * the menu unusably slow. Every render site already has a flat rounded-rect fallback, so
+     * returning {@code false} here drops the cost completely while leaving the menu fully drawn.
+     *
+     * <p>This is a constant {@code false} rather than a setting: the toggle was removed from the
+     * UI entirely because the blur cost was never acceptable.
+     */
     public static boolean isEnabled() {
-        return UI.liquidGlass.isToggled();
+        return false;
     }
 
     /** Primary (high-contrast) text color. */

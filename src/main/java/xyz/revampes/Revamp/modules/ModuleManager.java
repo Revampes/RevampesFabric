@@ -20,6 +20,7 @@ import xyz.revampes.Revamp.modules.impl.dungeon.DungeonMap;
 import xyz.revampes.Revamp.modules.impl.dungeon.KeyHighlight;
 import xyz.revampes.Revamp.modules.impl.dungeon.LeapMenu;
 import xyz.revampes.Revamp.modules.impl.dungeon.MobHighlight;
+import xyz.revampes.Revamp.modules.impl.dungeon.ThornStun;
 import xyz.revampes.Revamp.modules.impl.testing.TestLeapMenu;
 import xyz.revampes.Revamp.modules.impl.farming.CropNuker;
 import xyz.revampes.Revamp.modules.impl.farming.FarmingMacro;
@@ -186,6 +187,7 @@ public class ModuleManager {
     public static DungeonMap dungeonMap;
     public static LeapMenu leapMenu;
     public static TestLeapMenu testLeapMenu;
+    public static ThornStun thornStun;
 
     public static AutoSell autoSell;
 
@@ -290,6 +292,7 @@ public class ModuleManager {
         this.addModule(dungeonMap = new DungeonMap());
         this.addModule(leapMenu = new LeapMenu());
         this.addModule(testLeapMenu = new TestLeapMenu());
+        this.addModule(thornStun = new ThornStun());
         this.addModule(autoSell = new AutoSell());
         this.addModule(supplySwap = new SupplySwap());
         this.addModule(supplyPickupAura = new SupplyPickupAura());

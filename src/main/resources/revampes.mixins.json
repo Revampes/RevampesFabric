@@ -50,6 +50,7 @@
     "PlayerMixin",
     "ScreenEffectRendererMixin",
     "ScreenMixin",
+    "ShaderManagerMixin",
     "ServerboundUseItemPacketMixin",
     "StringDecomposerMixin",
     "SubmitNodeCollectionMixin",

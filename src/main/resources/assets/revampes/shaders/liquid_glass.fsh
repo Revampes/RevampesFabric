@@ -1,4 +1,6 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 layout(std140) uniform SamplerInfo { vec2 OutSize; vec2 InSize; };
@@ -10,8 +12,8 @@ layout(std140) uniform PanelInfo {
     vec4 Optics1;
     vec4 Effects;
 };
-in vec2 texCoord;
-out vec4 fragColor;
+layout(location = 0) in vec2 texCoord;
+layout(location = 0) out vec4 fragColor;
 
 vec3 roundedBox(vec2 point, vec2 halfSize, vec4 radius) {
     radius.xy = point.x > 0.0 ? radius.xy : radius.zw;
